@@ -1,6 +1,9 @@
 package com.example.demo.controller;
 
-import com.example.demo.model.Student;
+// import com.example.demo.model.Student;
+import com.example.demo.entity.Student;
+import com.example.demo.service.StudentService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -12,57 +15,39 @@ import java.util.List;
 @RequestMapping("/api/students")
 public class StudentController {
 
-    private List<Student> students = new ArrayList<>(List.of(
-            new Student(1, "Alice", "alice@email.com", 20),
-            new Student(2, "Bob",
-                    "bob@email.com",
-                    22),
-            new Student(3, "Carol", "carol@email.com", 21)
-    ));
-    private int nextId = 4;
+    @Autowired
+    private StudentService studentService;
 
     @GetMapping
     public ResponseEntity<List<Student>> getAllStudents() {
         System.out.println("get all students calling...");
-        return ResponseEntity.ok(students);
+        return ResponseEntity.ok(studentService.getAllStudents());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Student> getStudentById(@PathVariable int id){
-        return students.stream()
-                .filter(s -> s.getId() == id)
-                .findFirst()
+    public ResponseEntity<Student> getStudentById(@PathVariable Long id){
+        return studentService.getStudentById(id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
     @PostMapping
     public ResponseEntity<Student> create(@RequestBody Student student) {
-        student.setId(nextId++);
-        students.add(student);
-        return ResponseEntity.status(HttpStatus.CREATED).body(student);
+        Student saved = studentService.createStudent(student);
+        return ResponseEntity.status(HttpStatus.CREATED).body(saved);
     }
 
     // PUT /api/students/{id} — Update student (replace all fields)
     @PutMapping("/{id}")
-    public ResponseEntity<Student> update(@PathVariable int id,
+    public ResponseEntity<Student> update(@PathVariable Long id,
                                           @RequestBody Student updated) {
-        for (Student s : students) {
-            if (s.getId() == id) {
-                s.setName(updated.getName());
-                s.setEmail(updated.getEmail());
-                s.setAge(updated.getAge());
-                return ResponseEntity.ok(s);
-            }
-        }
-        return ResponseEntity.notFound().build();
+        return ResponseEntity.ok(studentService.updateStudent(id, updated));
     }
 
     // DELETE /api/students/{id} — Delete student
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable int id) {
-        boolean removed = students.removeIf(s -> s.getId() == id);
-        if (removed) return ResponseEntity.noContent().build();
+    public ResponseEntity<Void> delete(@PathVariable Long id) {
+        studentService.deleteStudent(id);
         return ResponseEntity.notFound().build();
     }
 
